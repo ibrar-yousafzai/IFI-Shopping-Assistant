@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <title>IFI Lifestyle Shopping Assistant</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background: #f0f2f5; }
+
+    /* Smart AI Centered Bottom Pill Launcher */
+    .chat-bubble {
+      position: fixed; bottom: 30px; left: 50%;
+      transform: translateX(-50%);
+      background: #ffffff;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      border-radius: 50px;
+      padding: 8px 26px 8px 10px;
+      display: flex; align-items: center; gap: 14px;
+      cursor: pointer;
+      box-shadow: 0 12px 35px rgba(0,0,0,0.14), 0 4px 12px rgba(0,0,0,0.06);
+      z-index: 1000; transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.25s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .chat-bubble:hover {
+      transform: translateX(-50%) translateY(-3px) scale(1.02);
+      box-shadow: 0 16px 40px rgba(0,0,0,0.18), 0 6px 16px rgba(0,0,0,0.08);
+    }
+    .chat-bubble-icon {
+      width: 48px; height: 48px;
+      background: linear-gradient(135deg, #2c2c2c, #111111);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-size: 20px; position: relative; flex-shrink: 0;
+      box-shadow: inset 0 1px 1px rgba(255,255,255,0.2);
+    }
+    .chat-bubble-text {
+      font-size: 15px; font-weight: 600; color: #1a1a1a;
+      white-space: nowrap; letter-spacing: -0.2px;
+    }
+    .chat-badge {
+      position: absolute; top: -1px; right: -1px;
+      background: #e53935; color: white;
+      border-radius: 50%; width: 14px; height: 14px;
+      font-size: 9px; display: flex;
+      align-items: center; justify-content: center; font-weight: bold;
+      border: 2px solid #222;
+    }
+
+    /* Chat Window Container */
+    .chat-container {
+      position: fixed;
+      bottom: 95px; left: 50%;
+      transform: translateX(-50%) scale(0);
+      transform-origin: bottom center;
+      width: min(840px, calc(100vw - 32px));
+      height: calc(100vh - 140px);
+      max-height: 640px;
+      background: #fff; border-radius: 24px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.22);
+      display: flex; flex-direction: column;
+      overflow: hidden; z-index: 999;
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+      opacity: 0;
+    }
+    .chat-container.open { transform: translateX(-50%) scale(1); opacity: 1; }
+
+    /* Language Selection Screen Overlay */
+    .lang-selection-overlay {
+      position: absolute; inset: 0;
+      background: #ffffff;
+      z-index: 300;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 24px; text-align: center;
+      transition: opacity 0.3s ease, visibility 0.3s;
+    }
+    .lang-selection-overlay.hidden {
+      opacity: 0; visibility: hidden; pointer-events: none;
+    }
+    .lang-title {
+      font-size: 22px; font-weight: 800; color: #111; margin-bottom: 6px;
+    }
+    .lang-subtitle {
+      font-size: 13px; color: #666; margin-bottom: 28px;
+    }
+    .lang-options {
+      display: flex; gap: 16px; width: 100%; max-width: 480px;
+    }
+    .lang-card {
+      flex: 1;
+      background: #f8f9fa; border: 2px solid #e5e7eb;
+      border-radius: 16px; padding: 24px 16px;
+      cursor: pointer; transition: all 0.2s ease;
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+    }
+    .lang-card:hover {
+      border-color: #1a1a1a; background: #1a1a1a; color: white;
+      transform: translateY(-3px); box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    }
+    .lang-card:hover .lang-desc { color: #ccc; }
+    .lang-flag { font-size: 28px; }
+    .lang-name { font-size: 16px; font-weight: 700; }
+    .lang-desc { font-size: 11px; color: #888; }
+
+    /* Header */
+    .chat-header {
+      background: #1a1a1a; color: white;
+      padding: 12px 16px;
+      display: flex; align-items: center; justify-content: space-between;
+      flex-shrink: 0; position: relative;
+    }
+    .chat-header-left { display: flex; align-items: center; gap: 10px; }
+    .chat-header .avatar {
+      width: 36px; height: 36px; background: #2b2b2b;
+      border-radius: 50%; display: flex;
+      align-items: center; justify-content: center; font-size: 16px;
+    }
+    .chat-header h3 { font-size: 14px; font-weight: 600; }
+    .chat-header p { font-size: 10px; opacity: 0.7; }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+
+    .menu-dots-btn {
+      display: none;
+      background: none; border: none; color: white;
+      font-size: 20px; cursor: pointer; padding: 2px 6px;
+      border-radius: 6px; transition: background 0.15s; line-height: 1;
+    }
+    .menu-dots-btn:hover { background: rgba(255,255,255,0.15); }
+
+    .cart-icon-btn {
+      background: rgba(255,255,255,0.15);
+      border: none; color: white;
+      border-radius: 8px; padding: 6px 10px;
+      cursor: pointer; font-size: 14px;
+      display: flex; align-items: center; gap: 5px;
+      transition: background 0.15s;
+    }
+    .cart-icon-btn:hover { background: rgba(255,255,255,0.25); }
+    .cart-count {
+      background: #e53935; color: white;
+      border-radius: 10px; padding: 1px 6px;
+      font-size: 10px; font-weight: 700;
+    }
+
+    .lang-switch-btn {
+      background: rgba(255,255,255,0.15);
+      border: none; color: white;
+      border-radius: 8px; padding: 6px 10px;
+      cursor: pointer; font-size: 11px; font-weight: 600;
+      transition: background 0.15s;
+    }
+    .lang-switch-btn:hover { background: rgba(255,255,255,0.25); }
+
+    .close-btn {
+      background: none; border: none; color: white;
+      font-size: 18px; cursor: pointer;
+      padding: 4px 8px; border-radius: 50%; line-height: 1;
+    }
+    .close-btn:hover { background: rgba(255,255,255,0.15); }
+    .new-chat-btn {
+      background: none; border: 1px solid rgba(255,255,255,0.3);
+      color: white; font-size: 11px; cursor: pointer;
+      padding: 4px 10px; border-radius: 6px;
+      transition: background 0.15s;
+    }
+    .new-chat-btn:hover { background: rgba(255,255,255,0.15); }
+
+    /* Body Layout */
+    .chat-body { display: flex; flex: 1; overflow: hidden; position: relative; }
+
+    /* Sidebar */
+    .chat-sidebar {
+      width: 180px; background: #f8f8f8;
+      border-right: 1px solid #eee;
+      display: flex; flex-direction: column;
+      flex-shrink: 0; overflow-y: auto;
+      transition: transform 0.3s ease;
+    }
+    .sidebar-section {
+      padding: 10px 12px 5px;
+      font-size: 9px; font-weight: 700;
+      color: #aaa; text-transform: uppercase; letter-spacing: 0.8px;
+    }
+    .sidebar-btn {
+      display: flex; align-items: center; gap: 8px;
+      padding: 9px 14px; font-size: 12.5px; color: #333;
+      cursor: pointer; border: none; background: none;
+      width: 100%; text-align: left; transition: background 0.15s;
+      white-space: nowrap;
+    }
+    .sidebar-btn:hover { background: #efefef; color: #1a1a1a; }
+    .sidebar-btn.active { background: #1a1a1a; color: white; }
+    .sidebar-btn span { font-size: 14px; }
+    .sidebar-divider { height: 1px; background: #eee; margin: 5px 12px; }
+
+    /* Mobile Backdrop */
+    .sidebar-backdrop {
+      display: none; position: absolute; inset: 0;
+      background: rgba(0, 0, 0, 0.4);
+      z-index: 80; opacity: 0; transition: opacity 0.3s ease;
+    }
+    .sidebar-backdrop.active { display: block; opacity: 1; }
+
+    /* Messages Box */
+    .chat-messages {
+      flex: 1; overflow-y: auto; padding: 14px;
+      display: flex; flex-direction: column; gap: 10px;
+      background: #fff; width: 100%;
+    }
+
+    .message {
+      max-width: 85%; padding: 10px 14px;
+      border-radius: 16px; line-height: 1.5;
+      font-size: 13.5px; word-wrap: break-word;
+    }
+    .message.bot {
+      background: #f3f4f6; color: #1a1a1a;
+      align-self: flex-start; border-bottom-left-radius: 4px;
+    }
+    .message.user {
+      background: #1a1a1a; color: white;
+      align-self: flex-end; border-bottom-right-radius: 4px;
+    }
+
+    .typing {
+      background: #f3f4f6; color: #888;
+      align-self: flex-start; border-radius: 16px;
+      border-bottom-left-radius: 4px;
+      padding: 10px 14px; font-size: 13px;
+    }
+
+    /* Section Headers */
+    .section-header {
+      font-size: 13px; font-weight: 700; color: #1a1a1a;
+      padding: 4px 0 6px; border-bottom: 2px solid #1a1a1a;
+      margin-bottom: 6px; display: flex;
+      justify-content: space-between; align-items: center;
+    }
+    .section-header a { font-size: 11px; color: #666; text-decoration: none; font-weight: 400; }
+
+    /* Product Cards & Sliders */
+    .product-cards {
+      display: flex; gap: 10px;
+      overflow-x: auto; padding: 4px 0 8px;
+      scrollbar-width: thin; -webkit-overflow-scrolling: touch;
+    }
+    .product-cards::-webkit-scrollbar { height: 4px; }
+    .product-cards::-webkit-scrollbar-thumb { background: #ddd; border-radius: 4px; }
+
+    .product-card {
+      min-width: 135px; max-width: 135px;
+      background: white; border: 1px solid #eee;
+      border-radius: 12px; overflow: hidden;
+      flex-shrink: 0; box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .product-card img { width: 100%; height: 95px; object-fit: cover; background: #f3f4f6; }
+    .product-info { padding: 7px; }
+    .product-brand { font-size: 9px; color: #999; text-transform: uppercase; letter-spacing: 0.5px; }
+    .product-name { font-size: 11px; font-weight: 600; margin: 2px 0 3px; line-height: 1.2; color: #1a1a1a; }
+    .product-price { font-size: 12px; color: #1a1a1a; font-weight: 700; margin-bottom: 5px; }
+    .product-price .original { font-size: 10px; color: #bbb; text-decoration: line-through; font-weight: 400; margin-left: 3px; }
+    .discount-badge { display: inline-block; background: #e53935; color: white; font-size: 8.5px; padding: 1px 4px; border-radius: 4px; margin-bottom: 3px; }
+    .card-buttons { display: flex; gap: 4px; }
+    .view-btn { flex: 1; text-align: center; background: #1a1a1a; color: white; border-radius: 6px; font-size: 10px; border: none; padding: 5px 2px; cursor: pointer; }
+    .add-cart-btn { background: #e53935; color: white; border: none; border-radius: 6px; padding: 5px 7px; font-size: 11px; cursor: pointer; }
+
+    /* Detailed View Card */
+    .product-detail-card {
+      background: #ffffff; border: 1px solid #e5e7eb;
+      border-radius: 16px; padding: 14px;
+      align-self: flex-start; width: 100%;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+      position: relative; margin: 6px 0;
+    }
+    .detail-close-btn {
+      position: absolute; top: 10px; right: 10px;
+      background: #f0f2f5; border: none; border-radius: 50%;
+      width: 26px; height: 26px; font-size: 14px;
+      cursor: pointer; color: #666; display: flex;
+      align-items: center; justify-content: center; z-index: 2;
+    }
+
+    .detail-layout { display: flex; gap: 14px; flex-wrap: wrap; }
+    .detail-media { width: 130px; flex-shrink: 0; }
+    .detail-main-img { width: 100%; height: 130px; object-fit: cover; border-radius: 10px; border: 1px solid #f0f0f0; }
+    .detail-gallery { display: flex; gap: 6px; margin-top: 6px; overflow-x: auto; }
+    .detail-thumb { width: 34px; height: 34px; object-fit: cover; border-radius: 6px; border: 1.5px solid #e5e7eb; cursor: pointer; flex-shrink: 0; }
+    .detail-thumb.active { border-color: #1a1a1a; }
+
+    .detail-content { flex: 1; min-width: 170px; }
+    .detail-brand { font-size: 9px; text-transform: uppercase; color: #888; font-weight: 700; }
+    .detail-title { font-size: 15px; font-weight: 700; color: #1a1a1a; margin: 2px 0 4px; }
+    .detail-price-row { display: flex; align-items: baseline; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+    .detail-price { font-size: 16px; font-weight: 800; color: #1a1a1a; }
+    .detail-price-original { font-size: 11px; color: #999; text-decoration: line-through; }
+    .detail-badge-save { background: #e53935; color: #fff; font-size: 9px; padding: 2px 5px; border-radius: 4px; font-weight: 600; }
+
+    .option-group { margin-bottom: 8px; }
+    .option-label { font-size: 11px; font-weight: 600; color: #444; margin-bottom: 4px; display: block; }
+    .option-items { display: flex; flex-wrap: wrap; gap: 5px; }
+    
+    .chip-btn { padding: 4px 9px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; font-size: 10.5px; color: #374151; cursor: pointer; }
+    .chip-btn.selected { background: #1a1a1a; color: #fff; border-color: #1a1a1a; font-weight: 600; }
+
+    .qty-picker { display: inline-flex; align-items: center; border: 1px solid #d1d5db; border-radius: 6px; overflow: hidden; }
+    .qty-btn { background: #f3f4f6; border: none; width: 26px; height: 26px; font-size: 12px; cursor: pointer; }
+    .qty-val { width: 28px; text-align: center; font-size: 12px; font-weight: 600; }
+
+    .detail-desc { font-size: 11.5px; color: #666; line-height: 1.4; margin: 8px 0; border-top: 1px dashed #eee; padding-top: 6px; }
+    .detail-add-btn { width: 100%; background: #1a1a1a; color: #fff; border: none; padding: 10px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; margin-top: 4px; }
+
+    /* Cart Overlay Panel */
+    .cart-panel {
+      position: absolute; top: 0; right: 0;
+      width: 280px; height: 100%; background: white;
+      box-shadow: -4px 0 20px rgba(0,0,0,0.15);
+      z-index: 100; overflow-y: auto; display: none;
+      flex-direction: column;
+    }
+    .cart-panel.open { display: flex; }
+    .cart-panel-header { padding: 12px 16px; font-weight: 700; font-size: 14px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; }
+    .cart-item { display: flex; gap: 10px; padding: 10px 14px; border-bottom: 1px solid #f0f0f0; align-items: center; }
+    .cart-item img { width: 45px; height: 45px; object-fit: cover; border-radius: 6px; }
+    .cart-item-info { flex: 1; }
+    .cart-item-name { font-size: 11.5px; font-weight: 600; }
+    .cart-item-price { font-size: 11.5px; color: #e53935; font-weight: 700; }
+    .cart-item-remove { background: none; border: none; color: #bbb; font-size: 16px; cursor: pointer; }
+    .cart-footer { padding: 12px 16px; margin-top: auto; border-top: 1px solid #eee; }
+    .cart-total { font-size: 13.5px; font-weight: 700; margin-bottom: 10px; display: flex; justify-content: space-between; }
+    .checkout-btn { display: block; width: 100%; background: #1a1a1a; color: white; text-align: center; padding: 10px; border-radius: 8px; font-size: 12.5px; text-decoration: none; }
+    .cart-empty { padding: 24px; text-align: center; color: #aaa; font-size: 13px; }
+
+    /* Modals */
+    .modal-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; z-index: 200; padding: 16px; }
+    .modal-box { background: white; border-radius: 16px; padding: 20px; width: 100%; max-width: 280px; text-align: center; }
+    .modal-box h4 { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+    .modal-box p { font-size: 12px; color: #666; margin-bottom: 16px; }
+    .modal-confirm-btn { width: 100%; background: #1a1a1a; color: white; border: none; border-radius: 8px; padding: 10px; font-size: 13px; font-weight: 600; cursor: pointer; margin-bottom: 8px; }
+    .modal-cancel-btn { background: none; border: none; color: #999; font-size: 12px; cursor: pointer; }
+
+    /* Bottom Input Bar */
+    .chat-input { padding: 10px 14px; border-top: 1px solid #eee; display: flex; gap: 8px; flex-shrink: 0; background: white; }
+    .chat-input input { flex: 1; padding: 9px 14px; border: 1.5px solid #e5e7eb; border-radius: 20px; outline: none; font-size: 13px; background: #fafafa; }
+    .chat-input button { background: #1a1a1a; color: white; border: none; border-radius: 50%; width: 38px; height: 38px; cursor: pointer; font-size: 15px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+      .chat-container {
+        width: 100vw; height: 100vh; height: 100dvh;
+        bottom: 0; left: 0; transform: none; border-radius: 0;
+        max-height: 100vh; max-height: 100dvh;
+      }
+      .chat-container.open { transform: none; }
+      .chat-bubble { bottom: 20px; padding: 6px 20px 6px 8px; }
+      .chat-bubble-icon { width: 40px; height: 40px; font-size: 17px; }
+      .chat-bubble-text { font-size: 13.5px; }
+
+      .menu-dots-btn { display: block; }
+
+      .chat-sidebar {
+        position: absolute; top: 0; left: 0; bottom: 0; z-index: 90;
+        width: 220px; transform: translateX(-100%);
+        box-shadow: 4px 0 16px rgba(0,0,0,0.15);
+      }
+      .chat-sidebar.drawer-open { transform: translateX(0); }
+      
+      .cart-panel { width: 100%; }
+      .message { max-width: 90%; }
+      .lang-options { flex-direction: column; gap: 10px; }
+    }
+
+    @media (max-width: 480px) {
+      .detail-media { width: 100%; }
+      .detail-main-img { height: 160px; }
+      .detail-layout { flex-direction: column; gap: 10px; }
+      .detail-add-btn { padding: 12px; font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Smart Centered Capsule Launcher (Image-inspired Pill Button) -->
+<div class="chat-bubble" onclick="toggleChat()">
+  <div class="chat-bubble-icon">
+    ✦
+    <div class="chat-badge" id="badge">•</div>
+  </div>
+  <span class="chat-bubble-text">🛍️ Shopping Made Easy</span>
+</div>
+
+<div class="chat-container" id="chatContainer">
+
+  <!-- Interactive 2-Side Language Selection Overlay -->
+  <div class="lang-selection-overlay" id="langOverlay">
+    <div class="lang-title">Choose Language / Zaban Chunein</div>
+    <div class="lang-subtitle">Select your preferred language to continue shopping</div>
+    <div class="lang-options">
+      <div class="lang-card" onclick="setLanguage('en')">
+        <span class="lang-flag">🇬🇧</span>
+        <span class="lang-name">English</span>
+        <span class="lang-desc">Continue in standard English</span>
+      </div>
+      <div class="lang-card" onclick="setLanguage('ur')">
+        <span class="lang-flag">🇵🇰</span>
+        <span class="lang-name">Roman Urdu</span>
+        <span class="lang-desc">Aasan Roman Urdu me baat karein</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <div class="chat-header">
+    <div class="chat-header-left">
+      <button class="menu-dots-btn" onclick="toggleMobileSidebar()" title="Categories Menu">⋮</button>
+      <div class="avatar">✦</div>
+      <div>
+        <h3>🛒 Shop Smarter with IFI AI</h3>
+        <p>Your Personal Shopping Assistant • Find Products • Compare Prices • Get Instant Help</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="lang-switch-btn" onclick="openLangSelector()" title="Switch Language">🌐 Lang</button>
+      <button class="cart-icon-btn" onclick="toggleCart()">
+        🛒 <span class="cart-count" id="cartCount">0</span>
+      </button>
+      <button class="new-chat-btn" onclick="showNewChatModal()">New</button>
+      <button class="close-btn" onclick="toggleChat()">✕</button>
+    </div>
+  </div>
+
+  <!-- Cart Panel -->
+  <div class="cart-panel" id="cartPanel">
+    <div class="cart-panel-header">
+      <span id="cartHeaderTitle">🛒 Your Cart</span>
+      <button onclick="toggleCart()" style="background:none;border:none;cursor:pointer;color:#999;font-size:16px;">✕</button>
+    </div>
+    <div id="cartItems" style="flex:1;overflow-y:auto;"></div>
+    <div class="cart-footer" id="cartFooter" style="display:none;">
+      <div class="cart-total">
+        <span id="cartTotalLabel">Total</span>
+        <span id="cartTotal">Rs 0</span>
+      </div>
+      <a href="https://www.ifilifestyle.com/cart" target="_blank" class="checkout-btn" id="checkoutBtnText">
+        Checkout on IFI Lifestyle →
+      </a>
+    </div>
+  </div>
+
+  <!-- Body -->
+  <div class="chat-body">
+    <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeMobileSidebar()"></div>
+
+    <!-- Navigation Sidebar -->
+    <div class="chat-sidebar" id="chatSidebar">
+      <div class="sidebar-section" id="sidebarDiscover">Discover</div>
+      <button class="sidebar-btn" onclick="sidebarClick(this, 'show best sellers')"><span>⭐</span> <span id="lblBestSellers">Best Sellers</span></button>
+      <button class="sidebar-btn" onclick="sidebarClick(this, 'show featured products')"><span>🔥</span> <span id="lblFeatured">Featured</span></button>
+      <button class="sidebar-btn" onclick="sidebarClick(this, 'show sale products')"><span>🏷️</span> <span id="lblOnSale">On Sale</span></button>
+      <button class="sidebar-btn" onclick="sidebarClick(this, 'show trending products')"><span>📈</span> <span id="lblTrending">Trending</span></button>
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-section" id="sidebarCategories">Categories</div>
+      <div id="dynamicCategories">
+        <div style="padding: 10px 14px; font-size: 11px; color: #999;">Loading categories...</div>
+      </div>
+    </div>
+
+    <div class="chat-messages" id="messages"></div>
+  </div>
+
+  <div class="chat-input">
+    <input type="text" id="userInput" placeholder="Ask anything about products..." />
+    <button onclick="sendMessage()">➤</button>
+  </div>
+
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  const input = document.getElementById("userInput");
+  const messages = document.getElementById("messages");
+  const chatContainer = document.getElementById("chatContainer");
+  const sidebar = document.getElementById("chatSidebar");
+  const backdrop = document.getElementById("sidebarBackdrop");
+  const badge = document.getElementById("badge");
+  const langOverlay = document.getElementById("langOverlay");
+
+  let currentLang = "en"; // Default: 'en' or 'ur'
+  let homepageLoaded = false;
+  let cart = [];
+
+  fetchCategories();
+
+  input.addEventListener("keydown", function(e) {
+    if (e.key === "Enter") sendMessage();
+  });
+
+  /* Language Switcher Logic */
+  function setLanguage(lang) {
+    currentLang = lang;
+    langOverlay.classList.add("hidden");
+    
+    // Adjust Placeholders and UI labels dynamically
+    if (currentLang === "ur") {
+      input.placeholder = "Yahan Roman Urdu me likhein...";
+      document.getElementById("cartHeaderTitle").textContent = "🛒 Aap Ka Cart";
+      document.getElementById("cartTotalLabel").textContent = "Kul Raqam";
+      document.getElementById("checkoutBtnText").textContent = "Checkout Karein →";
+      document.getElementById("sidebarDiscover").textContent = "Dhoondiye";
+      document.getElementById("sidebarCategories").textContent = "Aqsām (Categories)";
+      document.getElementById("lblBestSellers").textContent = "Sabse Ziada Bikne Wale";
+      document.getElementById("lblFeatured").textContent = "Khas Products";
+      document.getElementById("lblOnSale").textContent = "Discount Pe";
+      document.getElementById("lblTrending").textContent = "In Demand";
+    } else {
+      input.placeholder = "Ask anything about products...";
+      document.getElementById("cartHeaderTitle").textContent = "🛒 Your Cart";
+      document.getElementById("cartTotalLabel").textContent = "Total";
+      document.getElementById("checkoutBtnText").textContent = "Checkout on IFI Lifestyle →";
+      document.getElementById("sidebarDiscover").textContent = "Discover";
+      document.getElementById("sidebarCategories").textContent = "Categories";
+      document.getElementById("lblBestSellers").textContent = "Best Sellers";
+      document.getElementById("lblFeatured").textContent = "Featured";
+      document.getElementById("lblOnSale").textContent = "On Sale";
+      document.getElementById("lblTrending").textContent = "Trending";
+    }
+
+    if (!homepageLoaded) {
+      loadHomepage();
+    } else {
+      // Re-initialize homepage with newly selected language
+      confirmNewChat();
+    }
+  }
+
+  function openLangSelector() {
+    langOverlay.classList.remove("hidden");
+  }
+
+  async function fetchCategories() {
+    const container = document.getElementById("dynamicCategories");
+    try {
+      const res = await fetch("/api/categories");
+      const categories = await res.json();
+
+      if (Array.isArray(categories) && categories.length > 0) {
+        container.innerHTML = categories.map(cat => {
+          const icon = cat.icon || "🛍️";
+          const name = cat.name || cat;
+          const query = cat.query || `show ${name.toLowerCase()}`;
+          return `
+            <button class="sidebar-btn" onclick="sidebarClick(this, '${query}')">
+              <span>${icon}</span> ${name}
+            </button>
+          `;
+        }).join("");
+      } else {
+        useFallbackCategories();
+      }
+    } catch (err) {
+      useFallbackCategories();
+    }
+  }
+
+  function useFallbackCategories() {
+    const defaultCats = [
+      { name: "Watches", icon: "⌚" },
+      { name: "Eyewear", icon: "🕶️" },
+      { name: "Perfumes", icon: "🌸" },
+      { name: "Fashion", icon: "👗" },
+      { name: "Accessories", icon: "💍" },
+      { name: "Gadgets", icon: "📱" }
+    ];
+    const container = document.getElementById("dynamicCategories");
+    container.innerHTML = defaultCats.map(cat => `
+      <button class="sidebar-btn" onclick="sidebarClick(this, 'show ${cat.name.toLowerCase()}')">
+        <span>${cat.icon}</span> ${cat.name}
+      </button>
+    `).join("");
+  }
+
+  function toggleMobileSidebar() {
+    sidebar.classList.toggle("drawer-open");
+    backdrop.classList.toggle("active");
+  }
+
+  function closeMobileSidebar() {
+    sidebar.classList.remove("drawer-open");
+    backdrop.classList.remove("active");
+  }
+
+  function toggleChat() {
+    chatContainer.classList.toggle("open");
+    badge.style.display = "none";
+  }
+
+  function toggleCart() {
+    document.getElementById("cartPanel").classList.toggle("open");
+  }
+
+  function addToCart(product, selectedColor, selectedSize, quantity) {
+    const qtyToAdd = parseInt(quantity) || 1;
+    const finalPrice = product.final_price || product.price;
+
+    const itemToAdd = {
+      ...product,
+      final_price: finalPrice,
+      selectedColor: selectedColor || (product.colors && product.colors[0]) || null,
+      selectedSize: selectedSize || (product.sizes && product.sizes[0]) || null
+    };
+
+    const existing = cart.find(i => 
+      i.slug === itemToAdd.slug && 
+      i.selectedColor === itemToAdd.selectedColor && 
+      i.selectedSize === itemToAdd.selectedSize
+    );
+
+    if (existing) {
+      existing.qty += qtyToAdd;
+    } else {
+      cart.push({...itemToAdd, qty: qtyToAdd});
+    }
+    
+    updateCartUI();
+    showCartNotification(product.name);
+  }
+
+  function removeFromCart(slug) {
+    cart = cart.filter(i => i.slug !== slug);
+    updateCartUI();
+  }
+
+  function updateCartUI() {
+    const count = cart.reduce((sum, i) => sum + i.qty, 0);
+    document.getElementById("cartCount").textContent = count;
+
+    const cartItems = document.getElementById("cartItems");
+    const cartFooter = document.getElementById("cartFooter");
+
+    if (cart.length === 0) {
+      cartItems.innerHTML = currentLang === "ur" 
+        ? '<div class="cart-empty">🛒 Aapka cart khali hai</div>' 
+        : '<div class="cart-empty">🛒 Your cart is empty</div>';
+      cartFooter.style.display = "none";
+      return;
+    }
+
+    cartFooter.style.display = "block";
+    let total = 0;
+    cartItems.innerHTML = cart.map(item => {
+      const price = item.final_price || item.price;
+      total += price * item.qty;
+      const variantInfo = [item.selectedColor, item.selectedSize].filter(Boolean).join(" / ");
+      
+      return `
+        <div class="cart-item">
+          <img src="${item.image_url}" alt="${item.name}"
+               onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2250%22 height=%2250%22%3E%3Crect width=%2250%22 height=%2250%22 fill=%22%23f3f4f6%22/%3E%3C/svg%3E'" />
+          <div class="cart-item-info">
+            <div class="cart-item-name">${item.name} ${item.qty > 1 ? `x${item.qty}` : ""}</div>
+            ${variantInfo ? `<div style="font-size:10px;color:#777;">${variantInfo}</div>` : ''}
+            <div class="cart-item-price">Rs ${price}</div>
+          </div>
+          <button class="cart-item-remove" onclick="removeFromCart('${item.slug}')">✕</button>
+        </div>
+      `;
+    }).join("");
+
+    document.getElementById("cartTotal").textContent = `Rs ${total.toFixed(2)}`;
+
+    const encodedCart = cart.map(item => `${item.slug}:${item.qty}`).join(',');
+    const checkoutBtn = document.querySelector('.checkout-btn');
+    if (checkoutBtn) {
+      checkoutBtn.href = `https://www.ifilifestyle.com/cart?items=${encodeURIComponent(encodedCart)}`;
+    }
+  }
+
+  function showCartNotification(name) {
+    const notif = document.createElement("div");
+    notif.className = "message bot";
+    const msgText = currentLang === "ur"
+      ? `✅ <strong>${name}</strong> cart me add ho gaya hai! <button onclick="toggleCart()" style="background:#1a1a1a;color:white;border:none;padding:3px 8px;border-radius:6px;font-size:10px;cursor:pointer;margin-left:6px;">View Cart 🛒</button>`
+      : `✅ <strong>${name}</strong> added to your cart! <button onclick="toggleCart()" style="background:#1a1a1a;color:white;border:none;padding:3px 8px;border-radius:6px;font-size:10px;cursor:pointer;margin-left:6px;">View Cart 🛒</button>`;
+    
+    notif.innerHTML = msgText;
+    messages.appendChild(notif);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  function addMessage(text, sender) {
+    const msg = document.createElement("div");
+    msg.className = `message ${sender}`;
+    if (typeof marked !== "undefined") {
+      msg.innerHTML = marked.parse(text);
+    } else {
+      msg.textContent = text;
+    }
+    messages.appendChild(msg);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  function normalizeRomanUrdu(query) {
+    let q = query.toLowerCase().trim();
+    if (q.includes("ghadi") || q.includes("ghadiyan") || q.includes("watches") || q.includes("watch dikhao")) return "show watches";
+    if (q.includes("chasma") || q.includes("chashma") || q.includes("eyewear") || q.includes("glasses")) return "show eyewear";
+    if (q.includes("khushbu") || q.includes("itr") || q.includes("perfume")) return "show perfumes";
+    if (q.includes("kapde") || q.includes("kaprai") || q.includes("suit") || q.includes("fashion")) return "show fashion";
+    if (q.includes("sasta") || q.includes("discount") || q.includes("sale")) return "show sale products";
+    if (q.includes("sabse accha") || q.includes("best") || q.includes("top")) return "show best sellers";
+    return query;
+  }
+
+  async function sendMessage(textQuery) {
+    const rawQuery = textQuery || input.value.trim();
+    if (!rawQuery) return;
+
+    if (!textQuery) input.value = "";
+    addMessage(rawQuery, "user");
+
+    const normalizedQuery = currentLang === "ur" ? normalizeRomanUrdu(rawQuery) : rawQuery;
+
+    const typing = document.createElement("div");
+    typing.className = "typing";
+    typing.textContent = currentLang === "ur" ? "Dhoond raha hoon..." : "Searching...";
+    messages.appendChild(typing);
+    messages.scrollTop = messages.scrollHeight;
+
+    try {
+      const res = await fetch("/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ 
+          message: normalizedQuery, 
+          language: currentLang 
+        })
+      });
+      const data = await res.json();
+      typing.remove();
+
+      if (data.reply) addMessage(data.reply, "bot");
+      if (data.products && data.products.length > 0) {
+        const title = currentLang === "ur" ? "Aapke liye Nateeje 🔍" : "Search Results 🔍";
+        addProductCards(data.products, title);
+      }
+    } catch (e) {
+      typing.remove();
+      const errText = currentLang === "ur"
+        ? "Aap ki guzarish connect nahi ho saki. Baraye meherbani dobara koshish karein."
+        : "Could not connect to service. Please try again.";
+      addMessage(errText, "bot");
+    }
+  }
+
+  function sidebarClick(btn, query) {
+    document.querySelectorAll(".sidebar-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    closeMobileSidebar();
+    sendMessage(query);
+  }
+
+  function showNewChatModal() {
+    const overlay = document.createElement("div");
+    overlay.className = "modal-overlay";
+    overlay.id = "newChatModal";
+    const title = currentLang === "ur" ? "Nayi guftagu shuru karein?" : "Start New Conversation?";
+    const desc = currentLang === "ur" ? "Is se purani chat reset ho jaye gi." : "This will clear your active chat history.";
+    overlay.innerHTML = `
+      <div class="modal-box">
+        <h4>${title}</h4>
+        <p>${desc}</p>
+        <button class="modal-confirm-btn" onclick="confirmNewChat()">${currentLang === 'ur' ? 'Start New Chat' : 'Confirm'}</button>
+        <button class="modal-cancel-btn" onclick="document.getElementById('newChatModal').remove()">${currentLang === 'ur' ? 'Cancel' : 'Cancel'}</button>
+      </div>
+    `;
+    chatContainer.appendChild(overlay);
+  }
+
+  async function confirmNewChat() {
+    document.getElementById("newChatModal")?.remove();
+    homepageLoaded = false;
+    cart = [];
+    updateCartUI();
+    fetch("/reset", { method: "POST" }).catch(() => {});
+    messages.innerHTML = "";
+    document.querySelectorAll(".sidebar-btn").forEach(b => b.classList.remove("active"));
+    loadHomepage();
+  }
+
+  async function loadHomepage() {
+    homepageLoaded = true;
+    messages.innerHTML = "";
+    
+    if (currentLang === "ur") {
+      addMessage("Assalam-o-Alaikum! Welcome to **IFI Lifestyle** 🛍️\nMain aap ki kya madad kar sakta hoon?", "bot");
+      await loadSection("Sabse Ziada Bikne Wale ⭐", "show best sellers");
+      await loadSection("Discount Pe 🏷️", "show sale products");
+    } else {
+      addMessage("Welcome to **IFI Lifestyle** 🛍️\nHow can I help you find the best items today?", "bot");
+      await loadSection("Best Sellers ⭐", "show best sellers");
+      await loadSection("On Sale 🏷️", "show sale products");
+    }
+  }
+
+  async function loadSection(title, query) {
+    try {
+      const res = await fetch("/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: query, language: currentLang })
+      });
+      const data = await res.json();
+      if (data.products && data.products.length > 0) {
+        addSectionWithCards(title, data.products);
+      }
+    } catch(e) {}
+  }
+
+  function addSectionWithCards(title, products) {
+    const wrapper = document.createElement("div");
+    const header = document.createElement("div");
+    header.className = "section-header";
+    const viewAllText = currentLang === "ur" ? "Sab dekhein →" : "View All →";
+    header.innerHTML = `${title} <a href="https://www.ifilifestyle.com/shop" target="_blank">${viewAllText}</a>`;
+    wrapper.appendChild(header);
+    const cards = document.createElement("div");
+    cards.className = "product-cards";
+    products.forEach(p => {
+      cards.appendChild(buildProductCard(p));
+    });
+    wrapper.appendChild(cards);
+    messages.appendChild(wrapper);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  function buildProductCard(p) {
+    const card = document.createElement("div");
+    card.className = "product-card";
+    const discountBadge = p.discount > 0 ? `<div class="discount-badge">${p.discount}% OFF</div>` : "";
+    const priceHtml = p.discount > 0
+      ? `Rs ${p.final_price || p.price} <span class="original">Rs ${p.price}</span>`
+      : `Rs ${p.price}`;
+    
+    const viewBtnText = currentLang === "ur" ? "Tafseel" : "Details";
+
+    card.innerHTML = `
+      <img src="${p.image_url}" alt="${p.name}" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22130%22 height=%22100%22%3E%3Crect width=%22130%22 height=%22100%22 fill=%22%23f3f4f6%22/%3E%3C/svg%3E'" />
+      <div class="product-info">
+        ${discountBadge}
+        <p class="product-brand">${p.brand || ''}</p>
+        <p class="product-name">${p.name}</p>
+        <p class="product-price">${priceHtml}</p>
+        <div class="card-buttons">
+          <button class="view-btn" onclick='showProductDetail(${JSON.stringify(p).replace(/'/g, "&#39;")})'>${viewBtnText}</button>
+          <button class="add-cart-btn" onclick='addToCart(${JSON.stringify(p).replace(/'/g, "&#39;")})'>+🛒</button>
+        </div>
+      </div>
+    `;
+    return card;
+  }
+
+  function addProductCards(products, title) {
+    addSectionWithCards(title || (currentLang === 'ur' ? "Nateeje 🔍" : "Results 🔍"), products);
+  }
+
+  function showProductDetail(p) {
+    const card = document.createElement("div");
+    card.className = "product-detail-card";
+
+    const allImages = p.images && p.images.length > 0 ? p.images : [p.image_url];
+    const mainImgSrc = allImages[0] || p.image_url;
+
+    const finalPrice = p.final_price || p.price;
+    const hasDiscount = p.discount > 0 || (p.price && p.price > finalPrice);
+    const saveAmount = hasDiscount ? (p.price - finalPrice) : 0;
+
+    const colors = p.colors || (p.color ? [p.color] : []);
+    const sizes = p.sizes || (p.size ? [p.size] : []);
+
+    let selectedColor = colors.length > 0 ? colors[0] : null;
+    let selectedSize = sizes.length > 0 ? sizes[0] : null;
+    let selectedQty = 1;
+
+    const addBtnText = currentLang === "ur" ? "🛒 Cart Me Shamil Karein" : "🛒 Add to Cart";
+    const bachatText = currentLang === "ur" ? "Bachat" : "Save";
+    const defaultDesc = currentLang === "ur" 
+      ? "IFI Lifestyle ki taraf se behtareen aur premium quality product."
+      : "Premium luxury lifestyle product presented by IFI Lifestyle.";
+
+    card.innerHTML = `
+      <button class="detail-close-btn" onclick="this.closest('.product-detail-card').remove()">✕</button>
+
+      <div class="detail-layout">
+        <div class="detail-media">
+          <img src="${mainImgSrc}" id="detMainImg_${p.slug}" class="detail-main-img" alt="${p.name}" />
+          ${allImages.length > 1 ? `
+            <div class="detail-gallery">
+              ${allImages.map((img, idx) => `
+                <img src="${img}" class="detail-thumb ${idx === 0 ? 'active' : ''}" onclick="switchDetailImage('${p.slug}', '${img}', this)" />
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="detail-content">
+          <p class="detail-brand">${p.brand || 'IFI LIFESTYLE'}</p>
+          <h3 class="detail-title">${p.name}</h3>
+          
+          <div class="detail-price-row">
+            <span class="detail-price">Rs ${finalPrice}</span>
+            ${hasDiscount ? `<span class="detail-price-original">Rs ${p.price}</span>` : ''}
+            ${saveAmount > 0 ? `<span class="detail-badge-save">${bachatText} Rs ${saveAmount}</span>` : ''}
+          </div>
+
+          ${colors.length > 0 ? `
+            <div class="option-group">
+              <span class="option-label">Color: <strong id="colorVal_${p.slug}">${selectedColor}</strong></span>
+              <div class="option-items">
+                ${colors.map((c, i) => `
+                  <button class="chip-btn ${i === 0 ? 'selected' : ''}" onclick="selectVariantOption('${p.slug}', 'color', '${c}', this)">${c}</button>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          ${sizes.length > 0 ? `
+            <div class="option-group">
+              <span class="option-label">Size: <strong id="sizeVal_${p.slug}">${selectedSize}</strong></span>
+              <div class="option-items">
+                ${sizes.map((s, i) => `
+                  <button class="chip-btn ${i === 0 ? 'selected' : ''}" onclick="selectVariantOption('${p.slug}', 'size', '${s}', this)">${s}</button>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="option-group">
+            <span class="option-label">${currentLang === 'ur' ? 'Tadad (Quantity)' : 'Quantity'}:</span>
+            <div class="qty-picker">
+              <button class="qty-btn" onclick="updateDetailQty('${p.slug}', -1)">-</button>
+              <span class="qty-val" id="qtyVal_${p.slug}">1</span>
+              <button class="qty-btn" onclick="updateDetailQty('${p.slug}', 1)">+</button>
+            </div>
+          </div>
+
+          <p class="detail-desc">${p.description || defaultDesc}</p>
+
+          <button class="detail-add-btn" id="addDetailBtn_${p.slug}">
+            ${addBtnText} • Rs ${finalPrice}
+          </button>
+        </div>
+      </div>
+    `;
+
+    messages.appendChild(card);
+    messages.scrollTop = messages.scrollHeight;
+
+    const addBtn = card.querySelector(`#addDetailBtn_${p.slug}`);
+    if (addBtn) {
+      addBtn.onclick = function() {
+        addToCart(p, selectedColor, selectedSize, selectedQty);
+      };
+    }
+
+    window.switchDetailImage = function(slug, src, element) {
+      const mainImg = document.getElementById(`detMainImg_${slug}`);
+      if (mainImg) mainImg.src = src;
+      const thumbs = element.parentElement.querySelectorAll('.detail-thumb');
+      thumbs.forEach(t => t.classList.remove('active'));
+      element.classList.add('active');
+    };
+
+    window.selectVariantOption = function(slug, type, value, element) {
+      const parent = element.parentElement;
+      parent.querySelectorAll('.chip-btn').forEach(b => b.classList.remove('selected'));
+      element.classList.add('selected');
+
+      if (type === 'color') {
+        selectedColor = value;
+        const colorLabel = document.getElementById(`colorVal_${slug}`);
+        if (colorLabel) colorLabel.textContent = value;
+      } else if (type === 'size') {
+        selectedSize = value;
+        const sizeLabel = document.getElementById(`sizeVal_${slug}`);
+        if (sizeLabel) sizeLabel.textContent = value;
+      }
+    };
+
+    window.updateDetailQty = function(slug, delta) {
+      selectedQty = Math.max(1, selectedQty + delta);
+      const qtyLabel = document.getElementById(`qtyVal_${slug}`);
+      if (qtyLabel) qtyLabel.textContent = selectedQty;
+      
+      const addBtn = document.getElementById(`addDetailBtn_${slug}`);
+      if (addBtn) {
+        addBtn.innerHTML = `${addBtnText} • Rs ${(finalPrice * selectedQty).toFixed(2)}`;
+      }
+    };
+  }
+
+  // Bindings
+  window.setLanguage = setLanguage;
+  window.openLangSelector = openLangSelector;
+  window.toggleChat = toggleChat;
+  window.toggleCart = toggleCart;
+  window.toggleMobileSidebar = toggleMobileSidebar;
+  window.closeMobileSidebar = closeMobileSidebar;
+  window.addToCart = addToCart;
+  window.removeFromCart = removeFromCart;
+  window.showNewChatModal = showNewChatModal;
+  window.confirmNewChat = confirmNewChat;
+  window.showProductDetail = showProductDetail;
+  window.sidebarClick = sidebarClick;
+  window.sendMessage = sendMessage;
+});
+</script>
+
+</body>
+</html>
